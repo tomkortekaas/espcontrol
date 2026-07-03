@@ -964,13 +964,19 @@ script:
     mode: restart
     then:
       - lambda: |-
-          std::string chosen = id(cover_art_cached_local_url);
+          // Prefer the direct remote artwork URL (entity_picture) over the
+          // Home Assistant media_player_proxy URL (entity_picture_local) when
+          // both are available. The remote URL is usually a CDN (e.g. Spotify's
+          // i.scdn.co) that the device can fetch in one hop, while the proxy
+          // requires Home Assistant to fetch the art itself and re-serve it,
+          // and is always cache-busted (see refresh_ha_media_proxy_url below).
+          std::string chosen = id(cover_art_cached_remote_url);
           std::string alternate;
           if (chosen.empty()) {
-            chosen = id(cover_art_cached_remote_url);
-          } else if (!id(cover_art_cached_remote_url).empty() &&
-                     id(cover_art_cached_remote_url) != chosen) {
-            alternate = id(cover_art_cached_remote_url);
+            chosen = id(cover_art_cached_local_url);
+          } else if (!id(cover_art_cached_local_url).empty() &&
+                     id(cover_art_cached_local_url) != chosen) {
+            alternate = id(cover_art_cached_local_url);
           }
 
           std::string fallback;
